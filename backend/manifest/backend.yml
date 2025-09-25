@@ -1,0 +1,54 @@
+name: FlavorFusion
+description: A platform to discover and share amazing recipes from around the world.
+
+entities:
+  User:
+    authenticable: true
+    properties:
+      - { name: name, validation: { required: true } }
+      - { name: email, type: email, validation: { required: true, unique: true } }
+      - { name: avatar, type: image, options: { sizes: { thumbnail: { width: 100, height: 100 } } } }
+      - { name: role, type: choice, options: { values: [admin, chef], default: chef } }
+    access_policies:
+      - role: admin
+        permissions: [create, read, update, delete]
+      - role: chef
+        permissions: [read, update]
+        condition: "user.id === id"
+
+  Recipe:
+    properties:
+      - { name: title, validation: { required: true } }
+      - { name: description, type: text }
+      - { name: ingredients, type: array }
+      - { name: instructions, type: text }
+      - { name: cookTime, type: number, options: { label: 'Cook Time (minutes)' } }
+      - { name: image, type: image, options: { sizes: { card: { width: 400, height: 300 } } } }
+      - { name: status, type: choice, options: { values: [draft, published], default: draft } }
+    belongsTo:
+      - { name: owner, entity: User }
+    access_policies:
+      - role: admin
+        permissions: [create, read, update, delete]
+      - role: chef
+        permissions: [create, read, update, delete]
+        condition: "user.id === owner.id"
+      - role: public
+        permissions: [read]
+        condition: "status === 'published'"
+
+  Review:
+    properties:
+      - { name: rating, type: number, validation: { required: true, min: 1, max: 5 } }
+      - { name: comment, type: text }
+    belongsTo:
+      - { name: author, entity: User }
+      - { name: recipe, entity: Recipe }
+    access_policies:
+      - role: admin
+        permissions: [create, read, update, delete]
+      - role: chef
+        permissions: [create, read, update, delete]
+        condition: "user.id === author.id"
+      - role: public
+        permissions: [read]
